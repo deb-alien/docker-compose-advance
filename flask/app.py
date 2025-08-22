@@ -1,4 +1,5 @@
 import os
+from typing import Any
 
 from flask import Flask
 
@@ -9,7 +10,7 @@ app = Flask(__name__)
 def about():
     version = os.environ.get('APP_VERSION')
 
-    return {'version': version}
+    return {'version': version}, 200
 
 
 @app.route('/secrets', methods=['GET'])
@@ -30,4 +31,15 @@ def secrets():
         creds['api_key_v2'] = file.read()
         file.close()
 
-    return {'creds': creds}
+    return {'creds': creds}, 200
+
+
+@app.route('/config', methods=['GET'])
+def config():
+    config_dev = dict()
+
+    with open('/config-dev.yaml', 'r') as conf_file:
+        config_dev['config_dev'] = conf_file.read()
+        conf_file.close()
+
+    return config_dev, 200

@@ -21,9 +21,22 @@ services:
         # in this case we mount the same secret in two different location
         - source: api_key
           target: /api_key.txt
+      # Adding the config. This is similar like adding secrets
+      configs:
+        - source: my_config # config name
+          target: /config-dev-v2.yaml # custom file name and mount path for the config cause this the same config in the volume.
+      # adding application related configurations via a volume
+      volumes:
+        - ./flask/config-dev.yaml:/config-dev.yaml # Don't add environment suffixes in the file name in production
 
 # If you want to pass secrets
 # First:  define the secret
 secrets:
   api_key: # Secret name
-      file: ./flask/api_key.txt # File path of the secret file in the host mechine
+      file: ./flask/api_key.txt # File path of the secret file in the host machine
+
+# Second way adding configs is ot create a top config elements
+# First: define the config element
+configs:
+  my_config: # config name
+    file: ./flask/config-dev.yaml # config file path relative or absolute to the project
