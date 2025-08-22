@@ -1,0 +1,29 @@
+---
+services:
+  flask:
+      image: deb-alien/flask:latest
+      build:
+        context: flask
+        dockerfile: Dockerfile
+      ports:
+        - "7070:8080"
+      environment:
+        - APP_VERSION=0.1.0
+      env_file:
+        - ./flask/.env
+
+      # Second: Explicitly pass the secret
+      secrets:
+        - api_key # Secret name
+        # Optional: If you want to change the mount path of the secret use
+        # - source: <secret_name>
+        #     target: <desired location>
+        # in this case we mount the same secret in two different location
+        - source: api_key
+          target: /api_key.txt
+
+# If you want to pass secrets
+# First:  define the secret
+secrets:
+  api_key: # Secret name
+      file: ./flask/api_key.txt # File path of the secret file in the host mechine
