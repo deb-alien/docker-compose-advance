@@ -1,12 +1,25 @@
 ---
 services:
+  nginx:
+    image: nginx:1.26.1-alpine
+    ports:
+      - '8080:8080'
+    configs:
+      - source: nginx_config
+        target: /etc/nginx/nginx.conf
+    networks:
+      - public
+    depends_on:
+      flask:
+        condition: service_healthy
+        restart: true
   flask:
     image: deb-alien/flask:latest
     build:
       context: flask
       dockerfile: Dockerfile.dev
-    ports:
-      - "7070:8080" # Map host port 7070 -> container port 8080 (Flask app)
+      #ports:
+      # - "7070:8080" # Map host port 7070 -> container port 8080 (Flask app)
     environment:
       - APP_VERSION=0.1.0   # Application version (custom env var)
       - FLASK_DEBUG=1       # Enable Flask debug mode
@@ -29,18 +42,27 @@ services:
     # ---------- Volumes ----------
     volumes:
       - ./flask/config-dev.yaml:/config-dev.yaml # Bind-mount config file
-      # - ./flask/my-data:/data                  # (Option) Bind-mount local folder for persistent data
+     #- ./flask/my-data:/data                  # (Option) Bind-mount local folder for persistent data
       - flask-data:/data                         # Use named volume for app data persistence
       - ./flask:/app                             # Bind-mount source code for hot-reload in dev
 
     networks:
       - private
+      - public
+    depends_on:
+      - postgres
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8080/about" ]
+      interval: 5s      # run every 5 seconds
+      timeout: 5s       # fail if no response in 5s
+      retries: 5        # max 5 tries
+      start_period: 15s
 
   # ---------- PostgresSQL Service ----------
   postgres:
     image: postgres:16.3
-    ports:
-      - '5432:5432' # Expose Postgres on host port 5432
+    #ports:
+    # - '5432:5432' # Expose Postgres on host port 5432
     environment:
       POSTGRES_USER: 'myuser'                       # DB username
       POSTGRES_DB: 'mydb'                            # DB name
@@ -63,6 +85,8 @@ secrets:
 configs:
   my_config:
     file: ./flask/config-dev.yaml # Config file on host
+  nginx_config:
+    file: ./nginx.conf
 
 # ---------- Volumes ----------
 volumes:
@@ -71,6 +95,7 @@ volumes:
 
 # ---------- Network ----------
 networks:
+  public:
   private:
     driver: bridge
     ipam:
