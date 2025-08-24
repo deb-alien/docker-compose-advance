@@ -35,7 +35,7 @@ secrets:
   api_key: # Secret name
       file: ./flask/api_key.txt # File path of the secret file in the host machine
 
-# Second way adding configs is ot create a top config elements
+# Second way adding configs is ot create a config elements
 # First: define the config element
 configs:
   my_config: # config name

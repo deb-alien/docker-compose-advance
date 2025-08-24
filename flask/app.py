@@ -1,5 +1,4 @@
 import os
-from typing import Any
 
 from flask import Flask
 
@@ -38,8 +37,12 @@ def secrets():
 def config():
     config_dev = dict()
 
-    with open('/config-dev.yaml', 'r') as conf_file:
+    with open('/config-dev-v2.yaml', 'r') as conf_file:
         config_dev['config_dev'] = conf_file.read()
         conf_file.close()
+
+    with open('/config-dev-v2.yaml') as conf_file_v2:
+        config_dev['config_dev_v2'] = conf_file_v2.read()
+        conf_file_v2.close()
 
     return config_dev, 200
