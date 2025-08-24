@@ -28,6 +28,10 @@ services:
       # adding application related configurations via a volume
       volumes:
         - ./flask/config-dev.yaml:/config-dev.yaml # Don't add environment suffixes in the file name in production
+        # Using Bind mount for persisting data this the oldest approach
+        #- ./flask/my-data:/data
+        # Using volumes
+        - flask-data:/data
 
 # If you want to pass secrets
 # First:  define the secret
@@ -40,3 +44,6 @@ secrets:
 configs:
   my_config: # config name
     file: ./flask/config-dev.yaml # config file path relative or absolute to the project
+
+volumes:
+  flask-data:

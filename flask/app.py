@@ -1,6 +1,6 @@
 import os
 
-from flask import Flask
+from flask import Flask, request
 
 app = Flask(__name__)
 
@@ -46,3 +46,21 @@ def config():
         conf_file_v2.close()
 
     return config_dev, 200
+
+
+@app.route('/volumes', methods=['GET', 'POST'])
+def volumes():
+    filename = '/data/test.txt'
+
+    if request.method == 'POST':
+        os.makedirs(os.path.dirname(filename), exist_ok=True)
+        with open(filename, 'w') as file:
+            file.write('Customer Data')
+            file.close()
+        return 'saved', 201
+    else:
+        data = None
+        with open(filename, 'r') as file:
+            data = file.read()
+            file.close()
+        return  data, 200
