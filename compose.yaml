@@ -1,52 +1,79 @@
 ---
 services:
   flask:
-      image: deb-alien/flask:latest
-      build:
-        context: flask
-        dockerfile: Dockerfile.dev
-      ports:
-        - "7070:8080"
-      environment:
-        - APP_VERSION=0.1.0
-        - FLASK_DEBUG=1
-        - FLASK_APP=./app.py
-      env_file:
-        - ./flask/.env
+    image: deb-alien/flask:latest
+    build:
+      context: flask
+      dockerfile: Dockerfile.dev
+    ports:
+      - "7070:8080" # Map host port 7070 -> container port 8080 (Flask app)
+    environment:
+      - APP_VERSION=0.1.0   # Application version (custom env var)
+      - FLASK_DEBUG=1       # Enable Flask debug mode
+      - FLASK_APP=./app.py  # Tell Flask where the app entrypoint is
+    env_file:
+      - ./flask/.env        # Load additional env vars from .env file
 
-      # Second: Explicitly pass the secret
-      secrets:
-        - api_key # Secret name
-        # Optional: If you want to change the mount path of the secret use
-        # - source: <secret_name>
-        #     target: <desired location>
-        # in this case we mount the same secret in two different location
-        - source: api_key
-          target: /api_key.txt
-      # Adding the config. This is similar like adding secrets
-      configs:
-        - source: my_config # config name
-          target: /config-dev-v2.yaml # custom file name and mount path for the config cause this the same config in the volume.
-      # adding application related configurations via a volume
-      volumes:
-        - ./flask/config-dev.yaml:/config-dev.yaml # Don't add environment suffixes in the file name in production
-        # Using Bind mount for persisting data this the oldest approach
-        #- ./flask/my-data:/data
-        # Using volumes
-        - flask-data:/data
-        - ./flask:/app
+    # ---------- Secrets ----------
+    secrets:
+      - api_key             # Mount secret at default path: /run/secrets/api_key
+      - source: api_key     # Re-mount the same secret at custom location
+        target: /api_key.txt
+      - pg_password         # Postgres password secret
 
-# If you want to pass secrets
-# First:  define the secret
+    # ---------- Configs ----------
+    configs:
+      - source: my_config
+        target: /config-dev-v2.yaml # Mount config file with a custom name/path
+
+    # ---------- Volumes ----------
+    volumes:
+      - ./flask/config-dev.yaml:/config-dev.yaml # Bind-mount config file
+      # - ./flask/my-data:/data                  # (Option) Bind-mount local folder for persistent data
+      - flask-data:/data                         # Use named volume for app data persistence
+      - ./flask:/app                             # Bind-mount source code for hot-reload in dev
+
+    networks:
+      - private
+
+  # ---------- PostgresSQL Service ----------
+  postgres:
+    image: postgres:16.3
+    ports:
+      - '5432:5432' # Expose Postgres on host port 5432
+    environment:
+      POSTGRES_USER: 'myuser'                       # DB username
+      POSTGRES_DB: 'mydb'                            # DB name
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_password # Pull DB password from secret
+    secrets:
+      - pg_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data # Persistent DB storage
+    networks:
+      - private
+
+# ---------- Secrets ----------
 secrets:
-  api_key: # Secret name
-      file: ./flask/api_key.txt # File path of the secret file in the host machine
+  api_key:
+    file: ./flask/api_key.txt  # Secret file on host
+  pg_password:
+    file: ./pg_password.txt    # DB password file on host
 
-# Second way adding configs is ot create a config elements
-# First: define the config element
+# ---------- Configs ----------
 configs:
-  my_config: # config name
-    file: ./flask/config-dev.yaml # config file path relative or absolute to the project
+  my_config:
+    file: ./flask/config-dev.yaml # Config file on host
 
+# ---------- Volumes ----------
 volumes:
-  flask-data:
+  flask-data:    # For application data persistence
+  postgres-data: # For PostgresSQL data persistence
+
+# ---------- Network ----------
+networks:
+  private:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: "10.0.0.0/19" # Custom subnet for service isolation
+          gateway: "10.0.0.1"

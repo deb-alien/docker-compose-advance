@@ -1,7 +1,25 @@
 import os
 
 from flask import Flask, request
+from psycopg_pool import ConnectionPool
 
+
+def connect_db():
+    """Create a connection pool to connect to Postgres"""
+    db_host = os.environ.get('DB_HOST')
+    db_database = os.environ.get('DB_DATABASE')
+    db_user = os.environ.get('DB_USER')
+    db_password = os.environ.get('DB_PASSWORD')
+
+    url = f'host = {db_host} dbname = {db_database} user= {db_user} password = {db_password}'
+
+    pool = ConnectionPool(url)
+    pool.wait()
+
+    return pool
+
+
+pool = connect_db()
 app = Flask(__name__)
 
 
@@ -9,7 +27,7 @@ app = Flask(__name__)
 def about():
     version = os.environ.get('APP_VERSION')
 
-    return {'app_version': version}, 200
+    return {'version': version}, 200
 
 
 @app.route('/secrets', methods=['GET'])
@@ -63,4 +81,46 @@ def volumes():
         with open(filename, 'r') as file:
             data = file.read()
             file.close()
-        return  data, 200
+        return data, 200
+
+
+def save_items(priority, task, table, connection_pool):
+    with connection_pool.connection() as conn:
+        with conn.cursor() as cur:
+            query = f'INSERT INTO {table} (priority, task) VALUES (%s, %s)'
+            cur.execute(query, (priority, task))
+            conn.commit()
+
+
+def get_items(table, connection_pool):
+    with connection_pool.connection() as conn:
+        with conn.cursor() as cur:
+            query = f'SELECT item_id, priority, task FROM {table}'
+            cur.execute(query)
+
+            items = []
+            for rec in cur:
+                item = {
+                    'id': rec[0],
+                    'priority': rec[1],
+                    'task': rec[2]
+                }
+                items.append(item)
+            return items
+
+
+@app.route('/item', methods=['POST', 'GET'])
+def items():
+    match request.method:
+        case 'POST':
+            req = request.get_json()
+            save_items(req['priority'], req['task'], 'item', pool)
+
+            return  { 'message':  'Item saved'}, 201
+        case  'GET':
+            items = get_items('item', pool)
+
+            return  items, 200
+        case _:
+            return  { 'message': 'method not allowed'}, 405
+
