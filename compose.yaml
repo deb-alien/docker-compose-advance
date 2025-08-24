@@ -4,11 +4,13 @@ services:
       image: deb-alien/flask:latest
       build:
         context: flask
-        dockerfile: Dockerfile
+        dockerfile: Dockerfile.dev
       ports:
         - "7070:8080"
       environment:
         - APP_VERSION=0.1.0
+        - FLASK_DEBUG=1
+        - FLASK_APP=./app.py
       env_file:
         - ./flask/.env
 
@@ -32,6 +34,7 @@ services:
         #- ./flask/my-data:/data
         # Using volumes
         - flask-data:/data
+        - ./flask:/app
 
 # If you want to pass secrets
 # First:  define the secret
