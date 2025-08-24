@@ -11,7 +11,8 @@ def connect_db():
     db_user = os.environ.get('DB_USER')
     db_password = os.environ.get('DB_PASSWORD')
 
-    url = f'host = {db_host} dbname = {db_database} user= {db_user} password = {db_password}'
+    url = f'host = {db_host} dbname = {db_database} user= {db_user} \
+    password = {db_password}'
 
     pool = ConnectionPool(url)
     pool.wait()
@@ -32,23 +33,23 @@ def about():
 
 @app.route('/secrets', methods=['GET'])
 def secrets():
-    creds = dict()
+    credentials = dict()
 
-    creds['db_password'] = os.environ.get('DB_PASSWORD')
-    creds['app_token'] = os.environ.get('APP_TOKEN')
+    credentials['db_password'] = os.environ.get('DB_PASSWORD')
+    credentials['app_token'] = os.environ.get('APP_TOKEN')
 
     # default location for mounted secrets are /run/secrets/<secret_name>
     with open('/run/secrets/api_key',
               'r') as file:
-        creds['api_key'] = file.read()
+        credentials['api_key'] = file.read()
         file.close()
 
     # let's get second key from the custom path
     with open('/api_key.txt', 'r') as file:
-        creds['api_key_v2'] = file.read()
+        credentials['api_key_v2'] = file.read()
         file.close()
 
-    return {'creds': creds}, 200
+    return {'creds': credentials}, 200
 
 
 @app.route('/config', methods=['GET'])
@@ -116,11 +117,10 @@ def items():
             req = request.get_json()
             save_items(req['priority'], req['task'], 'item', pool)
 
-            return  { 'message':  'Item saved'}, 201
+            return {'message':  'Item saved'}, 201
         case  'GET':
             items = get_items('item', pool)
 
-            return  items, 200
+            return items, 200
         case _:
-            return  { 'message': 'method not allowed'}, 405
-
+            return {'message': 'method not allowed'}, 405
